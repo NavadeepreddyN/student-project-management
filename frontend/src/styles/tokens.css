@@ -1,0 +1,92 @@
+/* ============================================================================
+   KLU ProjectHub — Official KL University Institutional Theme (Zero Neon)
+   Crafted directly from the official KL University emblem palette:
+   deep academic crimson (#8e1b24), warm alabaster canvas (#f7f6f5),
+   crisp white surfaces (#ffffff), and executive charcoal ink (#161b22).
+   ============================================================================ */
+
+:root {
+  /* Surface Hierarchy */
+  --bg-app: #f6f5f4;
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-inset: #f3f2f0;
+  --bg-hover: #eeece9;
+  --bg-active: #f7efef;
+
+  /* Borders & Hairlines */
+  --border-subtle: #e7e4e0;
+  --border-default: #d6d2cc;
+  --border-strong: #bbb5ad;
+  --border-focus: #8e1b24;
+
+  /* Typography Ink */
+  --text-primary: #161b22;
+  --text-secondary: #4a5360;
+  --text-muted: #68707d;
+  --text-subtle: #959ca8;
+  --text-inverse: #ffffff;
+
+  /* KL University Signature Brand Palette (NO Neon) */
+  --accent-primary: #8e1b24;
+  --accent-primary-hover: #73141c;
+  --accent-primary-soft: #f9eff0;
+  --accent-primary-border: #e5c8cb;
+  --accent-charcoal: #1c222a;
+  --accent-steel: #2f4b6a;
+  --accent-steel-hover: #233a54;
+  --accent-steel-soft: rgba(47, 75, 106, 0.1);
+  --accent-sand: #94743d;
+  --accent-sand-soft: rgba(148, 116, 61, 0.12);
+
+  /* Matte Desaturated Semantic Tones (WCAG AA on White) */
+  --status-success: #24704c;
+  --status-success-text: #1c5b3d;
+  --status-success-bg: #eef7f2;
+  --status-success-border: #c0dfd0;
+
+  --status-warning: #996518;
+  --status-warning-text: #7f5210;
+  --status-warning-bg: #fdf6e9;
+  --status-warning-border: #edd6ad;
+
+  --status-danger: #a3262e;
+  --status-danger-text: #861d24;
+  --status-danger-bg: #fdf0f1;
+  --status-danger-border: #e8c2c5;
+
+  --status-info: #2f4b6a;
+  --status-info-text: #243d58;
+  --status-info-bg: #eef3f8;
+  --status-info-border: #c4d3e3;
+
+  --status-neutral: #5a6270;
+  --status-neutral-bg: #f1f0ee;
+  --status-neutral-border: #dcd9d4;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Soft Warm Ambient Shadows */
+  --shadow-sm: 0 1px 2px rgba(22, 27, 34, 0.05);
+  --shadow-md: 0 8px 24px rgba(22, 27, 34, 0.08);
+  --shadow-lg: 0 22px 54px rgba(22, 27, 34, 0.14);
+
+  /* Layout Dimensions */
+  --sidebar-width: 252px;
+  --topbar-height: 62px;
+
+  /* Transitions */
+  --transition-fast: 140ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-smooth: 220ms cubic-bezier(0.2, 0, 0, 1);
+}
