@@ -1,7 +1,9 @@
 /**
  * Minimal REST API client with automatic JWT access-token refresh.
+ * Uses VITE_API_BASE_URL in Vercel production (e.g. https://<service>.onrender.com/api)
+ * and defaults to /api for local Vite proxy and Docker Nginx proxy.
  */
-const API_BASE = '/api';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').trim().replace(/\/+$/, '');
 
 const TOKEN_KEYS = {
   access: 'klu_access_token',
