@@ -1,0 +1,193 @@
+name: KLU ProjectHub CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-ci:
+    name: Backend · Django & PostgreSQL
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: klu_project_portal
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d klu_project_portal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production
+      DJANGO_DEBUG: "False"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      POSTGRES_DB: klu_project_portal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ci_test_password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install Python dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Django system check
+        working-directory: backend
+        run: python manage.py check
+
+      - name: Check for missing migrations
+        working-directory: backend
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Apply PostgreSQL migrations
+        working-directory: backend
+        run: python manage.py migrate --noinput
+
+      - name: Verify seed_data idempotency and remove_duplicates
+        working-directory: backend
+        run: |
+          python manage.py seed_data
+          python manage.py seed_data
+          python manage.py remove_duplicates
+
+      - name: Verify validators and URL routes
+        working-directory: backend
+        run: |
+          python -c "
+          import os, django
+          os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+          django.setup()
+          from django.core.exceptions import ValidationError
+          from django.urls import resolve
+          from accounts.validators import validate_klu_email, validate_university_id, validate_github_url, evaluate_password_strength
+
+          assert validate_klu_email('2200030123@kluniversity.in') == '2200030123@kluniversity.in'
+          assert validate_university_id('2200030123', 'student') == '2200030123'
+          assert validate_university_id('1042', 'teacher') == '1042'
+          assert validate_github_url('https://github.com/octocat/hello-world')
+          assert not evaluate_password_strength('12345')['is_acceptable']
+          assert evaluate_password_strength('Klu@Portal2026#X')['is_acceptable']
+
+          for bad_email in ('user@gmail.com', 'user@sub.kluniversity.in'):
+              try:
+                  validate_klu_email(bad_email)
+                  raise AssertionError(f'Should reject {bad_email}')
+              except ValidationError:
+                  pass
+
+          for route in ('/api/health/', '/api/auth/register/', '/api/auth/login/', '/api/auth/teachers/',
+                        '/api/student/dashboard/', '/api/student/submissions/self-submit/',
+                        '/api/teacher/dashboard/', '/api/teacher/students/', '/api/teacher/projects/'):
+              resolve(route)
+
+          print('All backend validators and routes passed!')
+          "
+
+  frontend-ci:
+    name: Frontend · React & Vite Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Verify build output and KL University assets
+        working-directory: frontend
+        run: |
+          test -f dist/index.html
+          test -f dist/images/klu-logo.png
+          test -f dist/images/klu-campus.jpg
+          echo "Frontend production bundle and assets verified!"
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  docker-ci:
+    name: Docker · Build Images
+    needs: [backend-ci, frontend-ci]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend Docker image
+        run: docker build -t klu-projecthub-backend:ci ./backend
+
+      - name: Build frontend Docker image
+        run: docker build -t klu-projecthub-frontend:ci ./frontend
+
+      - name: Validate docker-compose.yml (if present)
+        run: |
+          if [ -f docker-compose.yml ]; then
+            cat <<'EOF' > backend/.env.production
+          POSTGRES_DB=klu_project_portal
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=ci_test_password
+          EOF
+            cat <<'EOF' > backend/.env.docker
+          DJANGO_SECRET_KEY=ci-only-secret-key
+          DJANGO_DEBUG=False
+          POSTGRES_DB=klu_project_portal
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=ci_test_password
+          EOF
+            docker compose config --quiet
+            rm -f backend/.env.production backend/.env.docker
+            echo "docker-compose.yml is valid!"
+          else
+            echo "docker-compose.yml not committed yet; skipping compose check."
+          fi
